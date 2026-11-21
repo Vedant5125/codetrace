@@ -9,6 +9,7 @@ from alembic import context
 from app.config import settings
 from app.db import Base
 from app.models.scan import Scan
+from app.models.user import User
 
 target_metadata = Base.metadata
 
