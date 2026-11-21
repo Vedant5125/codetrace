@@ -5,3 +5,7 @@ pydantic-settings
 sqlalchemy
 psycopg[binary]
 alembic
+pwdlib[argon2]
+email-validator
+PyJWT
+python-multipart
