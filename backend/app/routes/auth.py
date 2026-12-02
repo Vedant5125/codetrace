@@ -1,16 +1,20 @@
-
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import get_db
 from app.models.user import User
-from app.schemas.auth import UserCreate, UserRead, Token
-from app.security import hash_password, verify_password, create_access_token
-from app.config import settings
-from app.security import get_current_user
+from app.schemas.auth import UserCreate, UserRead
+from app.security import (
+    create_access_token,
+    get_current_user,
+    hash_password,
+    verify_password,
+)
+
 
 router = APIRouter(
     prefix="/auth",
@@ -27,10 +31,8 @@ def register_user(
     user_data: UserCreate,
     db: Session = Depends(get_db),
 ):
-    # Normalize email to lowercase
     email = str(user_data.email).lower()
 
-    # Check whether the email already exists
     existing_user = db.scalar(
         select(User).where(User.email == email)
     )
@@ -41,10 +43,8 @@ def register_user(
             detail="Email is already registered",
         )
 
-    # Hash the password
     hashed_password = hash_password(user_data.password)
 
-    # Create the user
     new_user = User(
         email=email,
         password_hash=hashed_password,
@@ -67,7 +67,6 @@ def register_user(
         raise
 
     return new_user
-
 
 
 @router.post("/login")
@@ -94,7 +93,6 @@ def login_user(
 
     access_token = create_access_token(user.id)
 
-    # Set JWT in an HttpOnly cookie
     response.set_cookie(
         key="codetrace_access_token",
         value=access_token,
@@ -114,12 +112,8 @@ def login_user(
     }
 
 
-
 @router.post("/logout")
-def logout_user(
-    response: Response,
-    current_user: User = Depends(get_current_user),
-):
+def logout_user(response: Response):
     response.delete_cookie(
         key="codetrace_access_token",
         httponly=True,
@@ -129,10 +123,8 @@ def logout_user(
     )
 
     return {
-        "message": "Logout successful"
+        "message": "Logout successful",
     }
-
-
 
 
 @router.get("/me", response_model=UserRead)

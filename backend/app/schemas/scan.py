@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, HttpUrl, field_validator
 from app.models.scan import ScanStatus
 
 
-from pydantic import Field
 
 
 # Incoming request schema

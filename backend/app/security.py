@@ -1,38 +1,38 @@
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from pwdlib import PasswordHash
-
-from app.config import settings
-
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import InvalidTokenError
+from pwdlib import PasswordHash
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import get_db
 from app.models.user import User
 
 
 password_hash = PasswordHash.recommended()
 
+bearer_scheme = HTTPBearer(auto_error=False)
 
-# Password hashing
+
 def hash_password(password: str) -> str:
+    """Hash a plain-text password."""
     return password_hash.hash(password)
 
 
-# Password verification
 def verify_password(
     plain_password: str,
     hashed_password: str,
 ) -> bool:
+    """Verify a password against its stored hash."""
     return password_hash.verify(plain_password, hashed_password)
 
 
-# JWT creation
 def create_access_token(user_id: int) -> str:
+    """Create a signed JWT access token."""
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=settings.access_token_expire_minutes
     )
@@ -42,27 +42,23 @@ def create_access_token(user_id: int) -> str:
         "exp": expire,
     }
 
-    token = jwt.encode(
+    return jwt.encode(
         payload,
         settings.secret_key,
         algorithm=settings.algorithm,
     )
 
-    return token
 
-
-# JWT verification
 def verify_access_token(token: str) -> dict:
-    payload = jwt.decode(
+    """Decode and validate a JWT access token."""
+    return jwt.decode(
         token,
         settings.secret_key,
         algorithms=[settings.algorithm],
+        options={
+            "require": ["sub", "exp"],
+        },
     )
-
-    return payload
-
-
-bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
@@ -72,15 +68,12 @@ def get_current_user(
     ),
     db: Session = Depends(get_db),
 ) -> User:
-
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    # Prefer an explicitly supplied Bearer token.
-    # Otherwise, try the browser cookie.
     token = (
         credentials.credentials
         if credentials
@@ -93,14 +86,12 @@ def get_current_user(
     try:
         payload = verify_access_token(token)
 
-        user_id = payload.get("sub")
+        user_id = int(payload["sub"])
 
-        if user_id is None:
+        if user_id <= 0:
             raise credentials_exception
 
-        user_id = int(user_id)
-
-    except (InvalidTokenError, ValueError, TypeError):
+    except (InvalidTokenError, ValueError, TypeError, KeyError):
         raise credentials_exception
 
     user = db.scalar(

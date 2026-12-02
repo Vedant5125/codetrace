@@ -2,8 +2,8 @@
 from fastapi import FastAPI
 
 from app.config import settings
-from app.routes.scan import router as scan_router
 from app.routes.auth import router as auth_router
+from app.routes.scan import router as scan_router
 
 app = FastAPI(
     title=settings.app_name,
@@ -14,7 +14,6 @@ app = FastAPI(
 # Register API routers
 app.include_router(scan_router)
 app.include_router(auth_router)
-
 
 
 @app.get("/health")

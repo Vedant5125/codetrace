@@ -1,8 +1,13 @@
-
 from datetime import datetime, timezone
 from enum import Enum as PyEnum
 
-from sqlalchemy import DateTime, Enum as SQLAlchemyEnum, ForeignKey, Integer, String
+from sqlalchemy import (
+    DateTime,
+    Enum as SQLAlchemyEnum,
+    ForeignKey,
+    Integer,
+    String,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -24,8 +29,6 @@ class Scan(Base):
         index=True,
     )
 
-    # CASCADE: automatically deletes all related records in a child table when the matching record is deleted from the parent table
-    # 1:m one user many repos scans 
     user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=True,

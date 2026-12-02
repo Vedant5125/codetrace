@@ -1,13 +1,13 @@
 from math import ceil
 
-from fastapi import APIRouter, Depends, Query, status, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models.scan import Scan, ScanStatus
-from app.schemas.scan import ScanRead, ScanCreate, ScanList
 from app.models.user import User
+from app.schemas.scan import ScanCreate, ScanList, ScanRead
 from app.security import get_current_user
 
 
@@ -16,10 +16,7 @@ router = APIRouter(
     tags=["Scans"],
 )
 
-# response_model tells FastAPI that the endpoint returns a list of ScanRead objects.
 
-
-# GET: Retrieve scans with pagination
 @router.get("/", response_model=ScanList)
 def get_scans(
     page: int = Query(1, ge=1),
@@ -30,7 +27,9 @@ def get_scans(
     offset = (page - 1) * page_size
 
     total = db.scalar(
-        select(func.count()).select_from(Scan).where(Scan.user_id == current_user.id)
+        select(func.count())
+        .select_from(Scan)
+        .where(Scan.user_id == current_user.id)
     ) or 0
 
     scans = db.scalars(
@@ -50,8 +49,6 @@ def get_scans(
     }
 
 
-
-# GET: Retrieve one scan belonging to the logged-in user
 @router.get("/{scan_id}", response_model=ScanRead)
 def get_scan(
     scan_id: int,
@@ -74,8 +71,6 @@ def get_scan(
     return scan
 
 
-
-# POST: Create a new scan
 @router.post(
     "/",
     response_model=ScanRead,
@@ -97,6 +92,7 @@ def create_scan(
         db.add(new_scan)
         db.commit()
         db.refresh(new_scan)
+
     except Exception:
         db.rollback()
         raise
@@ -104,9 +100,10 @@ def create_scan(
     return new_scan
 
 
-
-# DELETE: Delete a scan belonging to the logged-in user
-@router.delete("/{scan_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{scan_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 def delete_scan(
     scan_id: int,
     db: Session = Depends(get_db),
@@ -125,7 +122,12 @@ def delete_scan(
             detail="Scan not found",
         )
 
-    db.delete(scan)
-    db.commit()
+    try:
+        db.delete(scan)
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
 
     return None
